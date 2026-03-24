@@ -13,18 +13,18 @@ use uart0::write_byte;
 
 #[panic_handler]
 fn panic(_: &PanicInfo) -> Never {
-    loop {}
+  loop {}
 }
 
 fn print(msg: &[u8]) {
-    for &byte in msg {
-        write_byte(byte);
-    }
+  for &byte in msg {
+    write_byte(byte);
+  }
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn kmain() {
-    let msg = b"hello, world!\n";
-    print(msg);
-    loop {}
+  let msg = b"hello, world!\n";
+  print(msg);
+  loop {}
 }
