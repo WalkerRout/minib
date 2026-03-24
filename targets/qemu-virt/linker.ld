@@ -1,5 +1,3 @@
-# aarch64 -M virt -cpu cortex-a72
-
 ENTRY(_start);
 
 MEMORY {
@@ -9,9 +7,9 @@ MEMORY {
 _stack_top = ORIGIN(RAM) + LENGTH(RAM);
 
 SECTIONS {
-	. = 0x40000000;
+	. = ORIGIN(RAM);
 
-	.text : { 
+	.text : {
 		*(.text.boot)
 		*(.text*)
 	}
@@ -26,7 +24,6 @@ SECTIONS {
 
 	.bss : {
 		*(.bss*)
-		# thanks fortran
 		*(COMMON)
 	}
 }
