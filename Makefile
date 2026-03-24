@@ -27,7 +27,7 @@ include targets/$(TARGET)/target.mk
 # rust files
 $(OBJS_DIR)/%.rs.o: src/%.rs
 	@mkdir -p $(dir $@)
-	$(RC) $(RCFLAGS) $< -o $@
+	TARGET_CONFIG=$(CURDIR)/targets/$(TARGET)/config.rs $(RC) $(RCFLAGS) $< -o $@
 
 # assembly files
 $(OBJS_DIR)/%.S.o: src/%.S
