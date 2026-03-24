@@ -1,7 +1,0 @@
-#ifndef _TARGET_CONFIG_H
-#define _TARGET_CONFIG_H
-
-#define UART0_BASE 0x09000000
-#define UART0_FR_OFFSET 0x18
-
-#endif // _TARGET_CONFIG_H

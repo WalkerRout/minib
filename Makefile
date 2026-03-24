@@ -1,9 +1,7 @@
-# recursive wildcard match, finds full paths for files in subdirs
-rwildcard = $(wildcard $(1)/$(2)) $(foreach d,$(wildcard $(1)/*),$(call rwildcard,$(d),$(2)))
-
 # must match the name of a subdirectory under targets/
 TARGET ?= qemu-virt
 
+RC = rustc
 CC = clang
 LD = clang
 OBJCOPY = llvm-objcopy
@@ -13,30 +11,28 @@ IMG = minib.bin
 OBJS_DIR = .objs
 BIN_DIR = bin
 
-WARNINGS = -Wall -Wextra -Wpedantic -Werror -Wformat=2 -Wconversion -Wimplicit-fallthrough
-# nostdlib is a bit redundant for compile flags, but it does supress some implicit behaviours (memcpy)
-CCFLAGS = --target=$(TARGET_TRIPLE) -ffreestanding -nostdlib -O1 -Iinclude/ -Itargets/$(TARGET)/ $(WARNINGS)
-# use-ld specifies ld.lld, llvms builtin linker, not system ld...
+RCFLAGS = --target=$(RUST_TARGET) --edition 2024 -C opt-level=1 -C panic=abort --emit=obj
+ASFLAGS = --target=$(TARGET_TRIPLE) -ffreestanding -nostdlib -O1
 LDFLAGS = --target=$(TARGET_TRIPLE) -nostdlib -fuse-ld=lld -T targets/$(TARGET)/linker.ld -Wl,--no-dynamic-linker
 
-SRCS = $(call rwildcard,src,*.c)
-ASMS = $(call rwildcard,src,*.S)
-HDRS = $(call rwildcard,include,*.h)
-OBJS = $(patsubst src/%,$(OBJS_DIR)/%.o,$(SRCS) $(ASMS))
+SRCS = src/kernel.rs
+ASMS = src/boot.S
+OBJS = $(OBJS_DIR)/kernel.rs.o $(OBJS_DIR)/boot.S.o
 
 all: $(BIN_DIR)/$(IMG)
 
+# include after all rule; all is default...
 include targets/$(TARGET)/target.mk
 
-# c files
-$(OBJS_DIR)/%.c.o: src/%.c
+# rust files
+$(OBJS_DIR)/%.rs.o: src/%.rs
 	@mkdir -p $(dir $@)
-	$(CC) $(CCFLAGS) -c $< -o $@
+	$(RC) $(RCFLAGS) $< -o $@
 
 # assembly files
 $(OBJS_DIR)/%.S.o: src/%.S
 	@mkdir -p $(dir $@)
-	$(CC) $(CCFLAGS) -c $< -o $@
+	$(CC) $(ASFLAGS) -c $< -o $@
 
 # linking elf
 $(BIN_DIR)/$(BIN): $(OBJS)
@@ -48,10 +44,10 @@ $(BIN_DIR)/$(IMG): $(BIN_DIR)/$(BIN)
 	$(OBJCOPY) -O binary $< $@
 
 fmt:
-	clang-format -i $(SRCS) $(HDRS)
+	rustfmt $(SRCS)
 
 lint:
-	clang-format --dry-run --Werror $(SRCS) $(HDRS)
+	rustfmt --check $(SRCS)
 
 dump: $(BIN_DIR)/$(BIN)
 	llvm-objdump -D $<
